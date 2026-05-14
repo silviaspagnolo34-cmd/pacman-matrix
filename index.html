@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pac-Man Funzionante</title>
+<style>
+body {margin:0; padding:0; background:black; display:flex; justify-content:center; align-items:center; height:100vh; font-family:monospace;}
+canvas {display:block; background-color:black;}
+</style>
+</head>
+<body>
+<canvas id="pacmanCanvas" width="420" height="420"></canvas>
+<script>
+const canvas = document.getElementById("pacmanCanvas");
+const ctx = canvas.getContext("2d");
+
+const tileSize = 20;
+const rows = 17;
+const cols = 21;
+
+// 0 = pallina, 1 = muro, 2 = vuoto
+let maze = [
+[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+[1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1],
+[1,0,1,0,1,0,1,1,1,1,0,1,1,1,1,1,0,1,0,0,1],
+[1,0,1,0,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0,0,1],
+[1,0,1,1,1,1,1,1,0,1,0,1,0,1,1,1,1,1,0,0,1],
+[1,0,0,0,0,0,0,1,0,0,0,1,0,1,0,0,0,0,0,0,1],
+[1,1,1,1,1,1,0,1,1,1,1,1,0,1,0,1,1,1,1,1,1],
+[1,0,0,0,0,1,0,0,0,0,0,0,0,1,0,1,0,0,0,0,1],
+[1,0,1,1,0,1,1,1,1,0,1,1,1,1,0,1,1,1,0,0,1],
+[1,0,0,1,0,0,0,0,1,0,0,0,0,0,0,1,0,1,0,0,1],
+[1,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,1,0,1],
+[1,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1],
+[1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,1,1,1,0,0,1],
+[1,0,1,0,0,0,0,0,0,1,0,1,0,0,0,0,0,1,0,0,1],
+[1,0,1,0,1,1,1,1,1,1,0,1,1,1,1,1,0,1,0,0,1],
+[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+];
+
+// Pac-Man
+let pacman = {x:1, y:1, dirX:0, dirY:0};
+let score = 0;
+
+// Fantasmi
+const ghosts = [
+  {x:19, y:1, color:"red", dirX:0, dirY:0},
+  {x:19, y:15, color:"pink", dirX:0, dirY:0},
+  {x:1, y:15, color:"cyan", dirX:0, dirY:0}
+];
+
+// Disegna labirinto
+function drawMaze(){
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      if(maze[r][c]===1){
+        ctx.fillStyle="blue";
+        ctx.fillRect(c*tileSize,r*tileSize,tileSize,tileSize);
+      } else if(maze[r][c]===0){
+        ctx.fillStyle="yellow";
+        ctx.beginPath();
+        ctx.arc(c*tileSize+tileSize/2,r*tileSize+tileSize/2,4,0,Math.PI*2);
+        ctx.fill();
+      }
+    }
+  }
+}
+
+// Disegna Pac-Man
+function drawPacman(){
+  ctx.fillStyle="yellow";
+  ctx.beginPath();
+  ctx.arc(pacman.x*tileSize+tileSize/2,pacman.y*tileSize+tileSize/2,tileSize/2-2,0,Math.PI*2);
+  ctx.fill();
+}
+
+// Disegna fantasmi
+function drawGhosts(){
+  ghosts.forEach(g=>{
+    ctx.fillStyle=g.color;
+    ctx.beginPath();
+    ctx.arc(g.x*tileSize+tileSize/2,g.y*tileSize+tileSize/2,tileSize/2-2,0,Math.PI*2);
+    ctx.fill();
+  });
+}
+
+// Movimento Pac-Man e palline
+function movePacman(){
+  let nx = pacman.x + pacman.dirX;
+  let ny = pacman.y + pacman.dirY;
+  if(maze[ny] && maze[ny][nx]!==1){
+    pacman.x = nx;
+    pacman.y = ny;
+    if(maze[ny][nx]===0){
+      maze[ny][nx]=2;
+      score++;
+    }
+  }
+}
+
+// Movimento fantasmi semplice casuale
+function moveGhosts(){
+  ghosts.forEach(g=>{
+    const dirs = [{x:0,y:-1},{x:0,y:1},{x:-1,y:0},{x:1,y:0}];
+    let dir = dirs[Math.floor(Math.random()*4)];
+    let nx = g.x + dir.x;
+    let ny = g.y + dir.y;
+    if(maze[ny] && maze[ny][nx]!==1){
+      g.x=nx; g.y=ny;
+    }
+  });
+}
+
+// Controllo collisioni
+function checkCollision(){
+  ghosts.forEach(g=>{
+    if(g.x===pacman.x && g.y===pacman.y){
+      alert("Hai perso! Punteggio: "+score);
+      resetGame();
+    }
+  });
+}
+
+function resetGame(){
+  pacman={x:1,y:1,dirX:0,dirY:0};
+  score=0;
+  ghosts[0]={x:19,y:1,color:"red",dirX:0,dirY:0};
+  ghosts[1]={x:19,y:15,color:"pink",dirX:0,dirY:0};
+  ghosts[2]={x:1,y:15,color:"cyan",dirX:0,dirY:0};
+  // reset palline
+  maze.forEach((r,row)=>r.forEach((c,col)=>{if(c===2){maze[row][col]=0}}));
+}
+
+// Tastiera
+window.addEventListener("keydown",e=>{
+  switch(e.key){
+    case "ArrowUp": pacman.dirX=0; pacman.dirY=-1; break;
+    case "ArrowDown": pacman.dirX=0; pacman.dirY=1; break;
+    case "ArrowLeft": pacman.dirX=-1; pacman.dirY=0; break;
+    case "ArrowRight": pacman.dirX=1; pacman.dirY=0; break;
+  }
+});
+
+// Loop principale ogni 200ms
+setInterval(()=>{
+  movePacman();
+  moveGhosts();
+  checkCollision();
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawMaze();
+  drawPacman();
+  drawGhosts();
+  ctx.fillStyle="white";
+  ctx.font="16px monospace";
+  ctx.fillText("Punteggio: "+score,10,canvas.height-10);
+},200);
+</script>
+</body>
+</html>
